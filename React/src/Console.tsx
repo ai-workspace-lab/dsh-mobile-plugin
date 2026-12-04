@@ -62,6 +62,7 @@ import { VoicePage } from './components/VoicePage.tsx'
 import {
   apiGet,
   apiPost,
+  checkXConnectGateway,
   errorText,
   lanFallbackReason,
   stopFrp,
@@ -557,6 +558,11 @@ export function Console() {
               onManageTailcat={() => setTailcatOpen(true)}
               onManageP2P={() => setP2POpen(true)}
               onManageCloudflare={() => setCloudflareOpen(true)}
+              onCheckXConnect={() => {
+                void checkXConnectGateway()
+                  .then(() => loadStatus())
+                  .catch((err) => notify('error', errorText(err)))
+              }}
               restartError={status.sidecar.restartError}
             />
           </div>

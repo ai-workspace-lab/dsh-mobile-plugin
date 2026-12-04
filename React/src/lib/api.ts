@@ -278,6 +278,25 @@ export type TrafficSample = { at: number; sentBytes: number; receivedBytes: numb
 export type TrafficSeries = TrafficView & { samples: TrafficSample[] }
 
 /** 端口冲突之后兜底仍不可用的原因码；空串表示目前没有待用户处理的问题。 */
+export type XConnectGatewayStatus = {
+  configured: boolean
+  enabled: boolean
+  connected: boolean
+  status: 'connected' | 'ready' | 'disabled' | 'error' | string
+  endpoint: string
+  controllerUrl: string
+  overlayAvailable: boolean
+  overlayEnabled: boolean
+  overlayConnected: boolean
+  overlayGatewayUrl: string
+  overlaySummary: string
+  bridgeMounted: boolean
+  bridgeStatus: string
+  protocol: string
+  lastCheckedAt: string | null
+  lastError: string | null
+}
+
 export type LanFallbackReason = '' | 'port-conflict' | 'external-target' | 'zeronews-stale' | 'cloudflare-unavailable' | 'port-locked'
 
 /** 老宿主没有原因码那一格：读成空串，别拿 undefined 去弹窗。 */
@@ -327,6 +346,12 @@ export type StatusView = {
   cloudflareNamed?: CloudflareNamedStatus | null
   /** ZeroNews 线路：本地客户端装没装、登没登录、隧道通没通；老宿主没有这一格，按 null 处理。 */
   zeroNews?: ZeroNewsStatus | null
+  /** XConnect Gateway 控制面开关。 */
+  xconnectGatewayEnabled?: boolean
+  /** XConnect Gateway RPC 端点 URL。 */
+  xconnectGatewayUrl?: string
+  /** XConnect Gateway 适配器运行状态快照。 */
+  xconnectGateway?: XConnectGatewayStatus | null
   lan: {
     enabled: boolean
     port: number
@@ -696,6 +721,8 @@ export type ConfigPatch = {
   relayUrl?: string
   /** 中转地址清单（宿主保留字段）。 */
   relayUrls?: string[]
+  xconnectGatewayEnabled?: boolean
+  xconnectGatewayUrl?: string
   lanEnabled?: boolean
   lanPort?: number
   lanPortFixed?: boolean
@@ -1332,4 +1359,17 @@ export function jdxbInstall(): Promise<{ ok: boolean; installed: boolean; starte
 /** 写入那条线路的外网地址；空串 = 撤掉这条线路。 */
 export function jdxbSetUrl(url: string): Promise<{ ok: boolean; url: string; error?: { code: string; message: string } }> {
   return apiPost('/api/relay/jdxb/url', { url })
+}
+
+/** 探测 XConnect Gateway 控制面与 RPC 端点健康状态。 */
+export function checkXConnectGateway(): Promise<{ ok: boolean; xconnectGateway?: XConnectGatewayStatus; error?: string }> {
+  return apiPost('/api/relay/xconnect/check', {})
+}
+
+/** 更新 XConnect Gateway 配置（启用开关与网关 URL）。 */
+export function saveXConnectGatewayConfig(patch: {
+  xconnectGatewayEnabled?: boolean
+  xconnectGatewayUrl?: string
+}): Promise<{ ok: boolean; xconnectGateway?: XConnectGatewayStatus; error?: { code?: string; message?: string } | string }> {
+  return apiPost('/api/relay/xconnect/config', patch)
 }

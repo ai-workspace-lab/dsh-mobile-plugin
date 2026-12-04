@@ -381,7 +381,8 @@ test('右上角两颗按钮：同一处渲染，两个入口共用一份外壳',
   const consoleSrc = read('Console.tsx');
   assert.match(consoleSrc, /<FloatingActions compact \/>/, 'Console 顶栏要渲染那排按钮');
   const actions = read('components', 'FloatingActions.tsx');
-  assert.match(actions, /<SponsorButton[^>]*>\s*<DownloadAppButton|SponsorButton[\s\S]{0,120}DownloadAppButton/, '下载 APP 紧跟在赞助右边');
+  assert.match(actions, /<StarButton[^>]*\/>\s*<DownloadAppButton/, '下载 APP 紧跟在 Star 按钮右边');
+  assert.doesNotMatch(actions, /SponsorButton/, '赞助按钮已移除');
   // 2026-11-24 需求变更：配置已铺在首页，顶栏那颗「网络配置」按钮多余、撤掉。
   assert.doesNotMatch(consoleSrc, /extraActions=\{[\s\S]{0,200}panel\.pairing\.openConfig/, '顶栏不再摆网络配置按钮');
   assert.doesNotMatch(consoleSrc, /panel\.pairing\.checkNetwork|SelfCheckDialog/, '检查网络按钮与弹窗入口已撤');
