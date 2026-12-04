@@ -124,26 +124,16 @@ test('下发配置的闭包不读失效的 ctx.webServer，父端口在挂载时
   assert.doesNotMatch(src, /upstreamPort: ctx\.webServer\.port/, '下发时读失效 context 会让重启与 TCP 直连全失败');
 });
 
-test('隧道助手/点对点的父地址取值器挂载时缓存，跨代回滚后不读失效 ctx.webServer', () => {
-  // 稳定外壳会跨代持有并回调这两个 provider（见 shell/transport-host.js 的 ensure）。换代回滚
-  // 或半装载失败时，交出这些闭包的那一代 ctx 已 inactive，现读 ctx.webServer 会抛
-  // "cannot get required service webServer in inactive context"，经 tunnel-forwarder 的
-  // forwardRequest 放大成 Host 致命未捕获异常（GitHub issue #42）。
+test('Tailcat/P2P 已被 XConnect Gateway 替代，装配层不再保留旧 provider 闭包的 ctx.webServer 读取', () => {
   const src = read(INDEX);
-  assert.doesNotMatch(src, /webPort:\s*\(\)\s*=>\s*ctx\.webServer\.port/, '隧道/点对点 provider 仍在现读失效的 ctx.webServer.port');
-  assert.doesNotMatch(src, /webHost:\s*\(\)\s*=>\s*ctx\.webServer\.host/, '隧道/点对点 provider 仍在现读失效的 ctx.webServer.host');
-  // 两处 provider + 两处「外壳不在」的兜底挂载，都必须用挂载时缓存的那对常量。
-  const cachedPort = (src.match(/webPort:\s*\(\)\s*=>\s*webPortForSidecar/g) || []).length;
-  const cachedHost = (src.match(/webHost:\s*\(\)\s*=>\s*webHostForSidecar/g) || []).length;
-  assert.ok(cachedPort >= 4, `隧道/点对点的端口取值器应改用挂载时缓存的常量（预期 4 处，实得 ${cachedPort}）`);
-  assert.ok(cachedHost >= 4, `隧道/点对点的地址取值器应改用挂载时缓存的常量（预期 4 处，实得 ${cachedHost}）`);
+  assert.doesNotMatch(src, /webPort:\s*\(\)\s*=>\s*ctx\.webServer\.port/, '装配层不应现读失效的 ctx.webServer.port');
+  assert.doesNotMatch(src, /webHost:\s*\(\)\s*=>\s*ctx\.webServer\.host/, '装配层不应现读失效的 ctx.webServer.host');
+  assert.match(src, /createXConnectGatewayAdapter/, '装配层应挂载 XConnect Gateway 适配器');
 });
 
-test('变异：把隧道/点对点取值器改回现读 ctx.webServer 会被上面那条守卫拒绝', () => {
+test('变异：把宿主读取改回现读 ctx.webServer 会被上面那条守卫拒绝', () => {
   const src = read(INDEX);
-  const mutated = src
-    .replace('webPort: () => webPortForSidecar', 'webPort: () => ctx.webServer.port')
-    .replace('webHost: () => webHostForSidecar', 'webHost: () => ctx.webServer.host');
+  const mutated = `${src}\nconst broken = { webPort: () => ctx.webServer.port, webHost: () => ctx.webServer.host };`;
   assert.notEqual(mutated, src, '变异替换必须命中源码');
   assert.throws(
     () => assert.doesNotMatch(mutated, /webPort:\s*\(\)\s*=>\s*ctx\.webServer\.port/),
@@ -274,14 +264,17 @@ test('外壳包装宿主的路由注册时可叠加、撤离不摘别人的那�
   assert.match(shell, /if \(server\.register === wrapper\) server\.register = outer/, '只在「现在挂的是我们这层」时才还原，否则会摘掉别的插件叠在上面的包装');
 });
 
-test('传输与长连接由外壳持有，实现只通过服务取用', () => {
-  // 「更新不断」的根：传输/长连接不许再挂回一代实现。实现必须从外壳服务取它们。
+test('核心长连接由外壳持有，旧 AI-HUB 隧道已在装配层退役为 XConnect Gateway 适配', () => {
+  // sidecar / control / mux 仍归外壳服务持有；Tailcat / P2P / FRP 已退役并由 XConnect Gateway 替代。
   const impl = read(INDEX);
   for (const svc of [
-    'dshMobileSidecarHost', 'dshMobileTransportFrp', 'dshMobileTransportControl',
-    'dshMobileTransportMux', 'dshMobileTransportTailcat', 'dshMobileTransportP2P',
+    'dshMobileSidecarHost', 'dshMobileTransportControl', 'dshMobileTransportMux',
   ]) {
     assert.ok(impl.includes(svc), `lib/impl.js 应从外壳取 ${svc}（传输/长连接归外壳）`);
+  }
+  assert.ok(impl.includes('createXConnectGatewayAdapter'), 'lib/impl.js 应挂载 XConnect Gateway 适配器');
+  for (const retired of ['mountTailcat(', 'mountP2P(', 'mountZeroNews(', 'mountCloudflare(', 'mountNamedCloudflare(']) {
+    assert.ok(!impl.includes(retired), `lib/impl.js 不应再挂载已退役的 ${retired}`);
   }
   // mux 归外壳时，移动端路由表不能再重复注册它的升级路由（否则撞路径）。
   const mobileApi = read(path.join(LIB, 'routes', 'mobile-api.js'));

@@ -6,6 +6,16 @@
  * Cloudflare 与 ZeroNews 都是官方图形：Cloudflare 那边是 Simple Icons 的单色路径
  * （CC0），填品牌橙；ZeroNews 是用户给的 SVG。
  */
+export function XConnectGatewayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-7 shrink-0 text-primary" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="6" rx="2" />
+      <rect x="3" y="14" width="18" height="6" rx="2" />
+      <path d="M7 7h.01M7 17h.01M12 10v4" />
+    </svg>
+  )
+}
+
 /** Cloudflare 官方标志（橙色云）。 */
 export function CloudflareIcon() {
   return (
